@@ -1,0 +1,25 @@
+LangFlow RAG: Overview
+
+LangFlow is a retrieval-augmented generation (RAG) toolkit built on Claude. Its job is to let
+an application answer questions about a private corpus of documents without fine-tuning a
+model and without letting the model hallucinate answers that the documents do not support.
+
+The ingestion pipeline takes raw text, splits it into overlapping chunks on sentence
+boundaries, converts each chunk into a dense vector with an embedding model, and stores those
+vectors for later semantic search. Overlap between chunks preserves context that would
+otherwise be lost at a hard cut.
+
+At query time, the question is embedded and compared against every stored chunk using cosine
+similarity. LangFlow over-fetches a shortlist of candidates and then reranks them with a
+BM25 lexical score. This hybrid of dense and lexical retrieval improves precision on queries
+that hinge on exact keywords, which pure embedding similarity can miss.
+
+The selected passages are assembled into a prompt with explicit source tags. Claude is
+instructed to answer only from the provided passages, to cite the sources it relies on, and
+to say plainly when the context is insufficient rather than guessing. The response is
+constrained to a JSON schema, so the calling application always receives a validated answer
+object with citations and a confidence level.
+
+Cost and latency are managed through prompt caching of the stable system prompt, adaptive
+thinking so the model spends reasoning effort only where it helps, and a model-fallback
+strategy that retries on a secondary model when the primary is overloaded.
